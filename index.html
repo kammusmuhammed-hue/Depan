@@ -1,0 +1,199 @@
+<!DOCTYPE html><html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>🎄 Gizli Yılbaşı Mesaj Ağacı</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .snow {
+      position: fixed;
+      top: -10px;
+      width: 6px;
+      height: 6px;
+      background: white;
+      border-radius: 50%;
+      opacity: 0.8;
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to { transform: translateY(110vh); }
+    }
+
+    .box {
+      background: rgba(255,255,255,0.12);
+      backdrop-filter: blur(8px);
+      padding: 22px;
+      border-radius: 18px;
+      width: 90%;
+      max-width: 420px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+      z-index: 2;
+    }
+
+    h1 { margin-bottom: 10px; font-size: 22px; }
+
+    input, button {
+      width: 100%;
+      padding: 13px;
+      margin-top: 12px;
+      border-radius: 12px;
+      border: none;
+      outline: none;
+      font-size: 15px;
+    }
+
+    input { background: rgba(255,255,255,0.9); }
+
+    button {
+      background: linear-gradient(135deg, #1db954, #1aa34a);
+      color: #fff;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .tree {
+      position: relative;
+      width: 220px;
+      height: 320px;
+      margin: 20px auto;
+    }
+
+    .layer {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      border-left: 110px solid transparent;
+      border-right: 110px solid transparent;
+      border-bottom: 90px solid #1db954;
+    }
+
+    .layer.one { top: 0; }
+    .layer.two { top: 70px; border-left-width: 130px; border-right-width: 130px; }
+    .layer.three { top: 150px; border-left-width: 150px; border-right-width: 150px; }
+
+    .ornament {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(255,255,255,0.8);
+    }
+
+    .hint { font-size: 12px; opacity: 0.8; margin-top: 14px; }
+    .counter { margin-top: 10px; font-size: 14px; opacity: 0.85; }
+  </style>
+</head>
+
+<body>
+
+<audio autoplay loop>
+  <source src="https://cdn.pixabay.com/audio/2022/10/30/audio_1c0f5c4c44.mp3">
+</audio>
+
+<div class="box" id="guestBox">
+  <h1>🎁 Yeni Yıl Mesajı Bırak</h1>
+  <input id="name" placeholder="Adın" />
+  <input id="message" placeholder="Yeni yıl mesajın" />
+  <button onclick="addMessage()">Mesajı Gönder</button>
+  <div class="hint">Mesajın gizli, sadece sahibi görür</div>
+</div>
+
+<div class="box" id="adminLogin" style="display:none;">
+  <h1>🔐 Admin Girişi</h1>
+  <input id="adminPass" type="password" placeholder="Admin şifresi" />
+  <button onclick="loginAdmin()">Giriş Yap</button>
+</div>
+
+<div class="box" id="adminPanel" style="display:none;">
+  <h1>🎄 Admin Paneli</h1>
+  <div class="tree" id="tree">
+    <div class="layer one"></div>
+    <div class="layer two"></div>
+    <div class="layer three"></div>
+  </div>
+  <div class="counter" id="counter"></div>
+</div>
+
+<script>
+const ADMIN_PASSWORD = "1234";
+
+const guestBox = document.getElementById('guestBox');
+const adminLogin = document.getElementById('adminLogin');
+const adminPanel = document.getElementById('adminPanel');
+const tree = document.getElementById('tree');
+const counter = document.getElementById('counter');
+
+// kar
+for (let i = 0; i < 40; i++) {
+  const s = document.createElement('div');
+  s.className = 'snow';
+  s.style.left = Math.random()*100 + 'vw';
+  s.style.animationDuration = 5 + Math.random()*5 + 's';
+  document.body.appendChild(s);
+}
+
+if (location.hash === '#admin') {
+  guestBox.style.display = 'none';
+  adminLogin.style.display = 'block';
+}
+
+function loginAdmin() {
+  if (adminPass.value !== ADMIN_PASSWORD) return alert("Şifre yanlış");
+  adminLogin.style.display = 'none';
+  adminPanel.style.display = 'block';
+  loadMessages();
+}
+
+function addMessage() {
+  const name = document.getElementById('name').value;
+  const message = document.getElementById('message').value;
+  if (!name || !message) return alert("Ad ve mesaj gir");
+
+  const messages = JSON.parse(localStorage.getItem('messages') || '[]');
+  messages.push({ name, message });
+  localStorage.setItem('messages', JSON.stringify(messages));
+
+  // 🔥 TELEGRAM'A GÖNDEREN TEK EKLEME
+  fetch("https://yilbasi.kammusmuhammed.workers.dev/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name, message })
+  });
+
+  document.getElementById('name').value = '';
+  document.getElementById('message').value = '';
+  alert("Mesaj gönderildi 🎄");
+}
+
+function loadMessages() {
+  const messages = JSON.parse(localStorage.getItem('messages') || '[]');
+  counter.innerText = "Toplam mesaj: " + messages.length;
+
+  messages.forEach(m => {
+    const o = document.createElement('div');
+    o.className = 'ornament';
+    o.style.background = `hsl(${Math.random()*360},80%,60%)`;
+    o.style.left = Math.random()*180 + 'px';
+    o.style.top = Math.random()*240 + 'px';
+    o.onclick = () => alert(m.name + ":\n" + m.message);
+    tree.appendChild(o);
+  });
+}
+</script>
+
+</body>
+</html>
